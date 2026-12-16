@@ -2,6 +2,16 @@
 
 An unofficial, full-width Home Assistant dashboard card inspired by the native Predbat plan timeline. Dark charcoal with subtle teal accents.
 
+## Dashboard Preview
+
+### Plan Timeline
+
+![Predbat Plan Timeline](predbat-timeline.png)
+
+### Upcoming Actions
+
+![Predbat Upcoming Actions](predbat-upcoming-actions.png)
+
 ## Features
 
 - Live plan timeline and colour-coded battery SoC forecast
