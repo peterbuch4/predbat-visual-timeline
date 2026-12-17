@@ -1,0 +1,9 @@
+{
+  "name": "Predbat Visual Timeline Card",
+  "filename": "predbat-visual-timeline.js",
+  "render_readme": true,
+  "homeassistant": "2026.11.0",
+  "country": [
+    "GB"
+  ]
+}
