@@ -21,47 +21,55 @@ An unofficial, full-width Home Assistant dashboard card inspired by the native P
 
 ## Requirements
 
-- [Home Assistant](https://www.home-assistant.io/) with a working [Predbat](https://github.com/springfall2008/batpred) installation exposing `predbat.plan_html` with a `raw` attribute containing `rows`.
-- [Button Card](https://github.com/custom-cards/button-card) installed and loaded (`custom:button-card`).
-- Original visual design tested by the author on Predbat v10.0.3 with a Sigenergy inverter; portable defaults have been checked offline, not on other live inverter installations.
+- Home Assistant 2026.11 or newer (tested on the author's installation).
+- A working [Predbat](https://github.com/springfall2008/batpred) installation exposing `predbat.plan_html` with a populated `raw.rows` forecast.
+- No Button Card dependency for v2.
+- UK time and GBP/pence tariff formatting. Tested on the author's Sigenergy system on desktop and iPhone; other inverter configurations have not yet been tested with v2.
 
-## Installation
+## Installation (v2)
 
-1. Install Button Card using your usual dashboard integration installation method.
-2. Open [predbat-visual-timeline.yaml](predbat-visual-timeline.yaml) and copy its entire contents (use Raw on GitHub).
-3. In Home Assistant, edit your dashboard, add a Manual card and paste the YAML.
-4. Save. In a Sections view, `grid_options: {columns: full, rows: auto}` fills the section. Make the section wide enough for a desktop-style timeline.
+Once a v2 release is published, add this repository as a custom Dashboard repository in Home Assistant Marketplace if it is not yet in the default catalogue, then install it. On your dashboard, select **Add card**, search for **Predbat Visual Timeline**, and save. In a Sections view, use a wide section.
 
-No Home Assistant restart or recorder changes are needed for the card itself. This is a manual YAML release, not a standalone HACS repository.
+For manual installation, download `predbat-visual-timeline.js` from the desired v2 release, place it in `/config/www/` and add `/local/predbat-visual-timeline.js` as a JavaScript module in Settings → Dashboards → Resources. Refresh the browser. Do not register both the manually installed and Marketplace copies of this module.
+
+The minimal manual card configuration is:
+
+```yaml
+type: custom:predbat-visual-timeline
+```
 
 ## Optional configuration
 
-**No personal configuration is required for the main card.** The default battery percentage and capacity come from the Predbat plan (`rows[0].soc_percent` and `soc_max`). The optional savings tile displays a dash by default. To use your own live inverter or savings sensors, edit only the `variables` section near the top:
+Use the visual editor to choose optional battery state of charge (%), total battery capacity (kWh), and daily savings (GBP, £, p or pence) sensors. Leave the first two on Automatic (Predbat) to use forecast values. Choose the actual total capacity, not remaining energy or cumulative consumption. The savings tile is blank unless configured. The equivalent YAML is:
 
 ```yaml
-variables:
-  battery_soc_entity: sensor.your_battery_soc
-  battery_capacity_entity: sensor.your_battery_capacity_kwh
-  savings_entity: sensor.your_daily_savings
+type: custom:predbat-visual-timeline
+battery_soc_entity: sensor.your_battery_soc
+battery_capacity_entity: sensor.your_battery_capacity_kwh
+savings_entity: sensor.your_daily_savings
 ```
 
-Find entity IDs in Home Assistant → Developer Tools → States. Replace the examples with your own entity IDs, or leave any unused setting as `null`. The battery sensors must report percent and kWh respectively; the savings sensor must report GBP, £, p or pence. Add these optional entity IDs and any custom savings entity to `triggers_update` if you want updates independently of plan refreshes. Leave the battery overrides as `null` to use Predbat values. The savings tile shows a dash if its optional entity is missing or its units are unsupported.
+Omit any unused optional settings. The card is read-only and does not control Predbat or the inverter.
+
+## Legacy v1 YAML installation
+
+The [v1.0.0 YAML card](https://github.com/peterbuch4/predbat-visual-timeline/tree/v1.0.0) remains available for users of Button Card. Its original instructions are in that version's README. Existing YAML cards do not need to be removed or migrated.
 
 ## Notes and troubleshooting
 
 - If the card says it is waiting for plan data, inspect `predbat.plan_html` in Developer Tools → States. It needs a populated `raw.rows` array (or JSON string with that structure).
-- If Custom element doesn't exist appears, check that Button Card is installed and loaded.
+- If Custom element doesn't exist appears, check that the v2 JavaScript module is installed and registered once, then refresh the browser.
 - Rates are Predbat planning rates, not necessarily actual billed tariffs; event incentives may be included. Energy changes are battery forecast changes, not guaranteed metered grid exports.
 - Times and monetary formatting currently use Europe/London, GBP and p/kWh; other regions are not yet supported.
 - Predbat schema changes may require updates to this card. Report issues with software versions and a sanitised example of the relevant plan fields; do not post credentials or complete private diagnostics.
 
 ## Credits
 
-Inspired by the native [Predbat](https://github.com/springfall2008/batpred) interface. Built using [Button Card](https://github.com/custom-cards/button-card). Not affiliated with or endorsed by those projects. This repository does not distribute either dependency.
+Inspired by the native [Predbat](https://github.com/springfall2008/batpred) interface. The legacy v1 card was built using [Button Card](https://github.com/custom-cards/button-card); v2 is standalone. Not affiliated with or endorsed by those projects. This repository does not distribute either dependency.
 
 ## Licence
 
-MIT (for the original card code, subject to the repository owner approving this licence before publication). Dependencies retain their own licences.
+MIT for the original card code; see [LICENSE](LICENSE). Dependencies retain their own licences.
 
 ---
 
