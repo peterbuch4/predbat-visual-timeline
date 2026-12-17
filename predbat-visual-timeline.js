@@ -5,6 +5,7 @@ class PredbatVisualTimeline extends HTMLElement {
     this.attachShadow({mode:'open'});
     const style=document.createElement('style');
     style.textContent=":host{display:block;min-width:0;} .pb { box-sizing:border-box;width:100%;min-width:0;color:#f3f7fa;background:radial-gradient(circle at top left,rgba(38,198,218,.07) 0%,transparent 40%),linear-gradient(120deg,#15191f,#101318);border:1px solid rgba(38,198,218,.43);border-top:3px solid rgba(38,198,218,.78);border-radius:18px;padding:16px;box-shadow:0 0 18px rgba(38,198,218,.09);font-family:inherit;container-type:inline-size; }\n.pb * {box-sizing:border-box;}\n.pb h2,.pb h3 {margin:0;color:#f5f8fa;font-weight:800;}\n.pb h2 {font-size:clamp(20px,3cqw,32px);line-height:1.1;}\n.pb h3 {font-size:16px;}\n.pb small {display:block;color:#b0bec6;font-size:12px;line-height:1.35;}\n.pb ha-icon {--mdc-icon-size:20px;flex-shrink:0;}\n.pb-header {display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap;}\n.pb-brand {background:#7850e5;border-radius:12px;padding:9px;color:white;display:flex;}\n.pb-brand ha-icon {--mdc-icon-size:28px;}\n.pb-title {flex:1;min-width:180px;}\n.pb-title small {margin-top:5px;}\n.pb-status,.pb-event {display:inline-flex;align-items:center;gap:5px;border-radius:30px;padding:7px 12px;font-weight:750;font-size:12px;border:1px solid #356975;color:#8bdce5;background:#17282d;}\n.pb-event {border-color:#dd6c78;color:#ff929a;background:#47242d;}\n.pb-tiles {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin-bottom:14px;}\n.pb-tile {display:flex;align-items:center;gap:9px;min-width:0;padding:12px 10px;border-radius:12px;border:1px solid #29444b;background:#191e24;}\n.pb-tile>ha-icon {color:#26c6da;--mdc-icon-size:23px;}\n.pb-tile>div {min-width:0;}\n.pb-label {color:#b7c6d0;font-size:11px;font-weight:700;letter-spacing:.3px;}\n.pb-tile strong {display:block;font-size:clamp(13px,1.7cqw,23px);margin:4px 0;white-space:normal;}\n.pb-panel {border:1px solid #29444b;background:#13171c;border-radius:13px;padding:13px;margin-top:12px;}\n.pb-section-head {display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;}\n.pb-legend {display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:#c6d1d5;}\n.pb-legend span {display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}\n.pb-legend i {width:10px;height:10px;border-radius:3px;display:inline-block;}\n.pb-axis {position:relative;height:33px;margin:7px 0 3px 4.33%;width:94%;font-size:11px;color:#b8c6ce;}\n.pb-axis span {position:absolute;transform:translateX(-50%);white-space:nowrap;text-align:center;}\n.pb-axis span:first-child {transform:none;text-align:left;}\n.pb-axis .end {transform:translateX(-100%);}\n.pb-timeline {display:flex;height:57px;margin-left:4.33%;width:94%;gap:1px;overflow:hidden;border-radius:7px;}\n.pb-block {display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;overflow:hidden;text-align:center;font-size:12px;font-weight:800;cursor:default;border-radius:4px;}\n.pb-block small {color:inherit;font-size:10px;white-space:nowrap;}\n.pb-block:hover {filter:brightness(1.2);outline:1px solid white;outline-offset:-2px;}\n.pb-block ha-icon {--mdc-icon-size:16px;width:16px!important;height:16px!important;flex:0 0 16px!important;margin:0!important;}\n.pb-block > span {display:block;width:auto!important;flex:0 1 auto!important;min-width:0;margin:0!important;text-align:center!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}\n.pb-block > span > small {text-align:center!important;}\n.pb .charge {background:#60a5fa;color:#102539;}\n.pb .hold {background:#183c59;color:#72baff;border:1px solid #60a5fa;}\n.pb .export {background:#a78bfa;color:#24134a;}\n.pb .freeze {background:#372f52;color:#f7d064;border:1px dashed #f7c74d;}\n.pb .demand {background:#303e49;color:#dbe3e9;}\n.pb .powerdown {background:#f47d86;color:#391821;}\n.pb .powerup {background:#48d6cb;color:#103b37;}\n.pb-chart-title {margin:14px 0 0 4.33%;font-size:14px;font-weight:750;color:#e2e9ea;}\n.pb-chart {width:100%;height:auto;display:block;overflow:visible;}\n.pb-chart text {font-size:12px;fill:#aebcc5;font-family:inherit;}\n.pb-current {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid #29444b;border-radius:10px;background:#191e24;padding:10px 6px;gap:5px;}\n.pb-current>div {padding:0 8px;border-right:1px solid #30434e;min-width:0;}\n.pb-current>div:last-child {border:0;}\n.pb-current b {display:block;font-size:13px;margin-top:4px;overflow-wrap:anywhere;}\n.pb-note {display:flex;align-items:center;gap:8px;font-size:12px;color:#b9c9d4;margin-top:10px;line-height:1.4;}\n.pb-note ha-icon {color:#26c6da;}\n.pb-bar {display:flex;height:19px;margin:12px 1.67% 0 4.33%;border-radius:7px;overflow:hidden;}\n.pb-bar>div {min-width:0;}\n.pb-bottom-legend {margin:4px 0 16px;}\n.pb-upcoming {margin-bottom:10px!important;}\n.pb-action {display:flex;align-items:center;gap:10px;background:#191e24;border:1px solid #29444b;border-radius:10px;padding:10px;margin:7px 0;}\n.pb-action-icon {display:flex;align-items:center;justify-content:center;width:35px;height:35px;border-radius:8px;flex-shrink:0;}\n.pb-action-main {flex:1;min-width:0;}\n.pb-action b {font-size:14px;}\n.pb-action small {margin-top:3px;}\n.pb-action-data {text-align:right;flex-shrink:0;}\n.pb-details {margin-top:12px;}\n.pb-details summary {cursor:pointer;display:list-item;width:max-content;padding:7px 12px;border:1px solid #35545f;border-radius:20px;font-size:12px;}\n.pb-table-wrap {overflow:auto;max-height:360px;margin-top:10px;}\n.pb table {width:100%;border-collapse:collapse;font-size:12px;text-align:left;}\n.pb th,.pb td {padding:7px;border-bottom:1px solid #2c3c49;white-space:nowrap;}\n.pb th {position:sticky;top:0;background:#1c242a;}\n.pb-footer {font-size:11px;color:#8da4b0;margin-top:12px;}\n@container (max-width:760px) {\n  .pb-tiles {grid-template-columns:repeat(3,minmax(0,1fr));}\n  .pb-block {font-size:10px;}\n  .pb-block ha-icon {--mdc-icon-size:12px;width:12px!important;height:12px!important;flex-basis:12px!important;}\n  .pb-block small {font-size:8px;}\n  .pb-axis {font-size:9px;}\n  .pb-current {grid-template-columns:repeat(3,minmax(0,1fr));}\n}\n@container (max-width:480px) {\n  .pb-tiles {grid-template-columns:repeat(2,minmax(0,1fr));}\n  .pb-tile {padding:9px 6px;gap:5px;}\n  .pb-tile>ha-icon {--mdc-icon-size:17px;}\n  .pb-axis span:nth-child(even):not(.end) {display:none;}\n  .pb-block span {display:none;}\n  .pb-action {gap:6px;padding:8px;}\n  .pb-action b {font-size:12px;}\n  .pb-action small {font-size:10px;}\n  .pb-action-data {max-width:43%;}\n  .pb-current b {font-size:11px;}\n}\n";
+    style.textContent += "@container (max-width:480px){.pb-tile:last-child{grid-column:1/-1}.pb-axis span:nth-last-child(2){display:none}.pb-chart text{font-size:25px}.pb-chart{min-height:85px}.pb-chart circle{r:6px}} @container (min-width:481px) and (max-width:760px){.pb-axis span:nth-last-child(2){display:none}.pb-chart text{font-size:19px}}";
     this.shadowRoot.append(style);
     this._root=document.createElement('div');
     this.shadowRoot.append(this._root);
@@ -21,6 +22,7 @@ class PredbatVisualTimeline extends HTMLElement {
   getCardSize(){return 12;}
   getGridOptions(){return {columns:'full',rows:'auto',min_columns:6};}
   static getStubConfig(){return {};}
+  static getConfigElement(){return document.createElement('predbat-visual-timeline-editor');}
   _render(){
     if(!this._config || !this._hass) return;
     const states=this._hass.states;
@@ -107,3 +109,40 @@ return `<div class="pb"><div class="pb-header"><div class="pb-brand">${icon('mdi
 if(!customElements.get('predbat-visual-timeline')) customElements.define('predbat-visual-timeline',PredbatVisualTimeline);
 window.customCards=window.customCards||[];
 if(!window.customCards.some(c=>c.type==='predbat-visual-timeline')) window.customCards.push({type:'predbat-visual-timeline',name:'Predbat Visual Timeline',description:'Live Predbat battery forecast and plan',preview:false});
+
+class PredbatVisualTimelineEditor extends HTMLElement {
+  constructor(){
+    super();
+    this.attachShadow({mode:'open'});
+    this._config={};
+    this.shadowRoot.innerHTML='<style>:host{display:block}.fields{display:grid;gap:16px}p{color:var(--secondary-text-color);margin:0 0 16px;line-height:1.5}label{display:grid;gap:5px}select{font:inherit;padding:10px;width:100%;background:var(--card-background-color);color:var(--primary-text-color);border:1px solid var(--divider-color);border-radius:6px}small{color:var(--secondary-text-color)}</style><p>All sensors are optional. Leave blank to use the Predbat forecast automatically; daily savings requires a compatible monetary sensor.</p><div class="fields"></div>';
+  }
+  setConfig(config){this._config={...config};this._draw();}
+  set hass(hass){this._hass=hass;this._draw();}
+  _draw(){
+    if(!this._hass)return;
+    const fields=[['battery_soc_entity','Battery state of charge','%'],['battery_capacity_entity','Battery capacity','kWh'],['savings_entity','Daily savings','GBP / £ / p / pence']];
+    const states=this._hass.states;
+    const units=[['%'],['kWh'],['GBP','£','p','pence']];
+    const signature=JSON.stringify(fields.map(([key],i)=>[this._config[key]||'',Object.keys(states).filter(id=>id.startsWith('sensor.')&&units[i].includes(states[id].attributes?.unit_of_measurement)).sort()]));
+    if(signature===this._signature)return;
+    this._signature=signature;
+    const root=this.shadowRoot.querySelector('.fields');
+    root.replaceChildren();
+    fields.forEach(([key,title,unit],i)=>{
+      const label=document.createElement('label');
+      const heading=document.createElement('span');heading.textContent=title;
+      const select=document.createElement('select');select.setAttribute('aria-label',title);
+      const empty=document.createElement('option');empty.value='';empty.textContent=key==='savings_entity'?'Not configured':'Automatic (Predbat)';select.append(empty);
+      const ids=Object.keys(states).filter(id=>id.startsWith('sensor.')&&units[i].includes(states[id].attributes?.unit_of_measurement)).sort();
+      const selected=this._config[key]||'';
+      if(selected&&!ids.includes(selected))ids.unshift(selected);
+      for(const id of ids){const opt=document.createElement('option');opt.value=id;opt.textContent=id;select.append(opt);}
+      select.value=selected;
+      select.addEventListener('change',()=>{const next={...this._config};if(select.value)next[key]=select.value;else delete next[key];this._config=next;this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:next},bubbles:true,composed:true}));});
+      const hint=document.createElement('small');hint.textContent='Expected unit: '+unit;
+      label.append(heading,select,hint);root.append(label);
+    });
+  }
+}
+if(!customElements.get('predbat-visual-timeline-editor'))customElements.define('predbat-visual-timeline-editor',PredbatVisualTimelineEditor);
