@@ -17,7 +17,7 @@ An unofficial, full-width Home Assistant dashboard card inspired by the native P
 - Live plan timeline and colour-coded battery SoC forecast
 - Charge, hold, demand, export and freeze blocks; event indicators for Power Down, Power Up and other events when supplied by Predbat
 - Upcoming actions, targets, planning rates and expandable detailed plan
-- Responsive layout, read-only operation, no ApexCharts or extra template sensors
+- Responsive layout, read-only operation, no ApexCharts or extra template sensors required for the timeline
 
 ## Requirements
 
@@ -28,7 +28,7 @@ An unofficial, full-width Home Assistant dashboard card inspired by the native P
 
 ## Installation (v2)
 
-Once a v2 release is published, add this repository as a custom Dashboard repository in Home Assistant Marketplace if it is not yet in the default catalogue, then install it. On your dashboard, select **Add card**, search for **Predbat Visual Timeline**, and save. In a Sections view, use a wide section.
+Add this repository as a custom Dashboard repository in Home Assistant Marketplace if it is not yet in the default catalogue, then install it. On your dashboard, select **Add card**, search for **Predbat Visual Timeline**, and save. In a Sections view, use a wide section.
 
 For manual installation, download `predbat-visual-timeline.js` from the desired v2 release, place it in `/config/www/` and add `/local/predbat-visual-timeline.js` as a JavaScript module in Settings → Dashboards → Resources. Refresh the browser. Do not register both the manually installed and Marketplace copies of this module.
 
@@ -40,7 +40,7 @@ type: custom:predbat-visual-timeline
 
 ## Optional configuration
 
-Use the visual editor to choose optional battery state of charge (%), total battery capacity (kWh), and daily savings (GBP, £, p or pence) sensors. Leave the first two on Automatic (Predbat) to use forecast values. Choose the actual total capacity, not remaining energy or cumulative consumption. The savings tile is blank unless configured. The equivalent YAML is:
+Use the visual editor to choose optional battery state of charge (%), total battery capacity (kWh), and savings (GBP, £, p or pence) sensors. Leave the first two on Automatic (Predbat) to use forecast values. Choose the actual total capacity, not remaining energy or cumulative consumption. The savings tile is blank unless configured. The equivalent YAML is:
 
 ```yaml
 type: custom:predbat-visual-timeline
@@ -55,7 +55,7 @@ Omit any unused optional settings. The card is read-only and does not control Pr
 
 The savings tile is optional. `sensor.predbat_daily_savings` is a custom Home Assistant template sensor, not a standard Predbat entity. It is not required for the timeline.
 
-If your installation already exposes a compatible monetary savings sensor, you can select it directly. Check its reporting period and currency unit in Developer Tools → States. The v2.0.0 tile is labelled **SAVING TODAY**, so only select a sensor measuring today's savings if you want that label to be accurate.
+If your installation already exposes a compatible monetary savings sensor, you can select it directly. Check its reporting period and currency unit in Developer Tools → States. From v2.0.1, the tile is labelled **SAVINGS** and displays the selected sensor's value without assuming a reporting period. In v2.0.0 the label is **SAVING TODAY**, so use a today-only sensor with that older release.
 
 For yesterday's completed Predbat savings, first check that `predbat.savings_yesterday_predbat` exists and reports pence. If you wish to expose it as a standard sensor, use this example:
 
@@ -70,9 +70,9 @@ For yesterday's completed Predbat savings, first check that `predbat.savings_yes
         {{ states('predbat.savings_yesterday_predbat') | float(0) }}
 ```
 
-If your configuration already uses `template: !include_dir_merge_list templates`, save this in `/config/templates/predbat_savings.yaml`. Otherwise add it to your existing template configuration (under a single top-level `template:` key). Check configuration and reload template entities. Verify `sensor.predbat_yesterday_savings` in Developer Tools → States.
+If your configuration already uses `template: !include_dir_merge_list templates`, save this in `/config/templates/predbat_savings.yaml`. Otherwise add it to your existing template configuration (under a single top-level `template:` key). If you already have a custom `sensor.predbat_daily_savings`, you do not need to create another sensor; check its source, unit and reporting period. Check configuration and reload template entities. Verify `sensor.predbat_yesterday_savings` in Developer Tools → States.
 
-**Important:** this example measures yesterday, not today. Until the card's savings label is made period-neutral, leave this sensor unselected if you require an accurate today label. The card does not calculate savings itself. You can leave the savings setting unconfigured.
+**Important:** this example measures yesterday, not today. Use this sensor with v2.0.1 or later, which has a period-neutral label. The card does not calculate savings itself. You can leave the savings setting unconfigured.
 
 ## Legacy v1 YAML installation
 
