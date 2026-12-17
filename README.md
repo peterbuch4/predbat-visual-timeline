@@ -51,6 +51,29 @@ savings_entity: sensor.your_daily_savings
 
 Omit any unused optional settings. The card is read-only and does not control Predbat or the inverter.
 
+### Optional savings sensor
+
+The savings tile is optional. `sensor.predbat_daily_savings` is a custom Home Assistant template sensor, not a standard Predbat entity. It is not required for the timeline.
+
+If your installation already exposes a compatible monetary savings sensor, you can select it directly. Check its reporting period and currency unit in Developer Tools → States. The v2.0.0 tile is labelled **SAVING TODAY**, so only select a sensor measuring today's savings if you want that label to be accurate.
+
+For yesterday's completed Predbat savings, first check that `predbat.savings_yesterday_predbat` exists and reports pence. If you wish to expose it as a standard sensor, use this example:
+
+```yaml
+- sensor:
+    - name: Predbat Yesterday Savings
+      unique_id: predbat_yesterday_savings
+      unit_of_measurement: "p"
+      availability: >
+        {{ is_number(states('predbat.savings_yesterday_predbat')) }}
+      state: >
+        {{ states('predbat.savings_yesterday_predbat') | float(0) }}
+```
+
+If your configuration already uses `template: !include_dir_merge_list templates`, save this in `/config/templates/predbat_savings.yaml`. Otherwise add it to your existing template configuration (under a single top-level `template:` key). Check configuration and reload template entities. Verify `sensor.predbat_yesterday_savings` in Developer Tools → States.
+
+**Important:** this example measures yesterday, not today. Until the card's savings label is made period-neutral, leave this sensor unselected if you require an accurate today label. The card does not calculate savings itself. You can leave the savings setting unconfigured.
+
 ## Legacy v1 YAML installation
 
 The [v1.0.0 YAML card](https://github.com/peterbuch4/predbat-visual-timeline/tree/v1.0.0) remains available for users of Button Card. Its original instructions are in that version's README. Existing YAML cards do not need to be removed or migrated.
