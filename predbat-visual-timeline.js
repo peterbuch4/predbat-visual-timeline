@@ -1,4 +1,65 @@
-// Predbat Visual Timeline Card v2.0.1 — MIT
+// Predbat Visual Timeline Card v2.0.2 — MIT
+
+function patchPredbatMarkup(root, markup) {
+  if (!root.__stableMarkupCache) {
+    Object.defineProperty(root, '__stableMarkupCache', { value: { html: null }, configurable: true });
+  }
+  const cache = root.__stableMarkupCache;
+  if (cache.html === markup) return;
+  const template = document.createElement('template');
+  template.innerHTML = markup;
+  const sameKind = (a, b) => a && b && a.nodeType === b.nodeType &&
+    (a.nodeType !== 1 || (a.localName === b.localName && a.namespaceURI === b.namespaceURI));
+  function syncNode(current, desired) {
+    if (current.nodeType !== 1) {
+      if (current.nodeValue !== desired.nodeValue) current.nodeValue = desired.nodeValue;
+      return;
+    }
+    for (const attr of Array.from(current.attributes)) {
+      // Native details is user-controlled; HA custom elements may own extra attributes.
+      if ((current.localName === 'details' && attr.name === 'open') ||
+          (current.localName.includes('-') && !desired.hasAttributeNS(attr.namespaceURI, attr.localName))) continue;
+      if (!desired.hasAttributeNS(attr.namespaceURI, attr.localName)) {
+        current.removeAttributeNS(attr.namespaceURI, attr.localName);
+      }
+    }
+    for (const attr of Array.from(desired.attributes)) {
+      if (current.getAttributeNS(attr.namespaceURI, attr.localName) !== attr.value) {
+        current.setAttributeNS(attr.namespaceURI, attr.name, attr.value);
+      }
+    }
+    syncChildren(current, desired);
+  }
+  function syncChildren(current, desired) {
+    const children = Array.from(desired.childNodes);
+    let node = current.firstChild;
+    for (const next of children) {
+      if (sameKind(node, next)) {
+        syncNode(node, next);
+        node = node.nextSibling;
+      } else {
+        // Reuse a later matching node (for example an open Predbat details panel).
+        let match = node;
+        while (match && !sameKind(match, next)) match = match.nextSibling;
+        if (match) {
+          current.insertBefore(match, node);
+          syncNode(match, next);
+          node = match.nextSibling;
+        } else {
+          current.insertBefore(next.cloneNode(true), node);
+        }
+      }
+    }
+    while (node) {
+      const following = node.nextSibling;
+      node.remove();
+      node = following;
+    }
+  }
+  syncChildren(root, template.content);
+  cache.html = markup;
+}
+
 class PredbatVisualTimeline extends HTMLElement {
   constructor() {
     super();
@@ -33,11 +94,11 @@ class PredbatVisualTimeline extends HTMLElement {
     try{
       const open=this._root.querySelector('details')?.open;
       const scroll=this._root.querySelector('.pb-table-wrap')?.scrollTop||0;
-      this._root.innerHTML=this._markup(states,variables);
+      patchPredbatMarkup(this._root, this._markup(states,variables));
       const details=this._root.querySelector('details');
-      if(details && open){details.open=true;this._root.querySelector('.pb-table-wrap').scrollTop=scroll;}
+      if(details && open){if(!details.open) details.open=true; const table=this._root.querySelector('.pb-table-wrap'); if(table && table.scrollTop!==scroll) table.scrollTop=scroll;}
       this._last=values;
-    }catch(e){this._root.textContent='Predbat Visual Timeline: unable to render plan data.';console.error(e);}
+    }catch(e){if(this._root.__stableMarkupCache) this._root.__stableMarkupCache.html=null;this._root.textContent='Predbat Visual Timeline: unable to render plan data.';console.error(e);}
   }
   _markup(states,variables){
 const raw = states['predbat.plan_html']?.attributes?.raw;
@@ -146,3 +207,4 @@ class PredbatVisualTimelineEditor extends HTMLElement {
   }
 }
 if(!customElements.get('predbat-visual-timeline-editor'))customElements.define('predbat-visual-timeline-editor',PredbatVisualTimelineEditor);
+
