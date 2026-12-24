@@ -1,3 +1,4 @@
+// Temporary mobile scroll test: full-plan disclosure omitted.
 // Predbat Visual Timeline Card v2.0.1 — MIT
 class PredbatVisualTimeline extends HTMLElement {
   constructor() {
@@ -31,11 +32,7 @@ class PredbatVisualTimeline extends HTMLElement {
     const values=keys.map(k=>states[k]);
     if(this._last && values.every((v,i)=>v===this._last[i])) return;
     try{
-      const open=this._root.querySelector('details')?.open;
-      const scroll=this._root.querySelector('.pb-table-wrap')?.scrollTop||0;
       this._root.innerHTML=this._markup(states,variables);
-      const details=this._root.querySelector('details');
-      if(details && open){details.open=true;this._root.querySelector('.pb-table-wrap').scrollTop=scroll;}
       this._last=values;
     }catch(e){this._root.textContent='Predbat Visual Timeline: unable to render plan data.';console.error(e);}
   }
@@ -103,7 +100,7 @@ const table=rows.map(r=>`<tr><td>${esc(date(r.t))} ${time(r.t)}</td><td>${esc(in
 return `<div class="pb"><div class="pb-header"><div class="pb-brand">${icon('mdi:bat')}</div><div class="pb-title"><h2>Predbat Plan</h2><small>Battery strategy, tariffs and forecast</small></div><span class="pb-status">${icon(current.icon)} ${esc(current.label)}</span>${current.event?`<span class="pb-event">${esc(eventName(current.event))}</span>`:''}</div>
 <div class="pb-tiles">${tile('BATTERY',soc(battery),capacity!==null&&battery!==null?fmt(capacity*battery/100,1)+' kWh stored':'State of charge','mdi:battery')}${tile('COST TODAY',money(num(first.total_cost)),'Predbat plan cost so far','mdi:cash-multiple')}${tile('SAVINGS',money(savings),(savings===null?(variables.savings_entity?'Savings data unavailable':'Optional sensor not configured'):'Selected sensor value'),'mdi:leaf')}${tile('NEXT CHARGE',window(nextCharge),nextCharge?rateRange(nextCharge,'import_rate')+'/kWh':'','mdi:ev-plug-type2')}${tile('NEXT EXPORT',window(nextExport),nextExport?'Target '+soc(nextExport.target):'','mdi:transmission-tower-export')}</div>
 <section class="pb-panel"><div class="pb-section-head"><h3>Plan Timeline</h3><div class="pb-legend">${legend}</div></div>${axis}<div class="pb-timeline">${timeline}</div><div class="pb-chart-title">Predicted SoC</div><svg viewBox="0 0 1200 140" class="pb-chart" role="img" aria-label="Predicted battery state of charge">${lines}${vertical}${segments}${markers}</svg><div class="pb-current"><div><small>Current period</small><b>${window(current)}</b></div><div><small>Import</small><b>${rateRange(current,'import_rate')}/kWh</b></div><div><small>Export</small><b>${rateRange(current,'export_rate')}/kWh</b></div><div><small>Duration</small><b>${duration(current.end-current.start)}</b></div><div><small>Predicted SoC</small><b>${soc(first.soc_percent)} → ${soc(current.finish)}</b></div></div><div class="pb-note">${icon('mdi:information-outline')} ${esc(current.event?eventName(current.event)+' · ':'')}${current.cls==='demand'?'Demand — battery expected to cover household load; no scheduled charge or forced export.':esc(current.label)+' — see plan details.'} Rates shown are Predbat planning rates, which may include incentives.</div></section>
-<section class="pb-panel"><h3>Plan</h3><div class="pb-bar">${bar}</div>${axis}<div class="pb-legend pb-bottom-legend">${legend}</div><h3 class="pb-upcoming">Upcoming actions</h3>${actions||'<div class="pb-note">No further scheduled actions in this forecast.</div>'}<details class="pb-details"><summary>Show full plan</summary><div class="pb-table-wrap"><table><thead><tr><th>Time</th><th>Action</th><th>Import</th><th>Export</th><th>SoC</th></tr></thead><tbody>${table}</tbody></table></div></details></section><div class="pb-footer">Live Predbat forecast · ${rows.length} time slots · Updated ${esc(time(start))} · Display only</div></div>`;
+<section class="pb-panel"><h3>Plan</h3><div class="pb-bar">${bar}</div>${axis}<div class="pb-legend pb-bottom-legend">${legend}</div><h3 class="pb-upcoming">Upcoming actions</h3>${actions||'<div class="pb-note">No further scheduled actions in this forecast.</div>'}</section><div class="pb-footer">Live Predbat forecast · ${rows.length} time slots · Updated ${esc(time(start))} · Display only</div></div>`;
   }
 }
 if(!customElements.get('predbat-visual-timeline')) customElements.define('predbat-visual-timeline',PredbatVisualTimeline);
