@@ -24,7 +24,7 @@ An unofficial, full-width Home Assistant dashboard card inspired by the native P
 - Home Assistant 2026.11 or newer (tested on the author's installation).
 - A working [Predbat](https://github.com/springfall2008/batpred) installation exposing `predbat.plan_html` with a populated `raw.rows` forecast.
 - No Button Card dependency for v2.
-- UK time and GBP/pence tariff formatting. Tested on the author's Sigenergy system on desktop and iPhone; other inverter configurations have not yet been tested with v2.
+- Local Home Assistant time and configurable currency formatting from v2.1.0. Previous v2 releases were tested on the author's Sigenergy system on desktop and iPhone; GivEnergy Hybrid Gen 2 compatibility has also been reported by a user.
 
 ## Installation (v2)
 
@@ -46,39 +46,30 @@ type: custom:predbat-visual-timeline
 
 ## Optional configuration
 
-Use the visual editor to choose optional battery state of charge (%), total battery capacity (kWh), and savings (GBP, £, p or pence) sensors. Leave the first two on Automatic (Predbat) to use forecast values. Choose the actual total capacity, not remaining energy or cumulative consumption. The savings tile is blank unless configured. The equivalent YAML is:
+Use the visual editor to choose optional battery state of charge (%), total battery capacity (kWh), a savings sensor override, currency and time zone. Leave battery settings on Automatic (Predbat) to use forecast values. Choose actual total capacity, not remaining energy or cumulative consumption. The equivalent YAML is:
 
 ```yaml
 type: custom:predbat-visual-timeline
 battery_soc_entity: sensor.your_battery_soc
 battery_capacity_entity: sensor.your_battery_capacity_kwh
 savings_entity: sensor.your_daily_savings
+time_zone: Europe/Paris
+currency: EUR
 ```
 
 Omit any unused optional settings. The card is read-only and does not control Predbat or the inverter.
 
-### Optional savings sensor
+### Time zone and currency
 
-The savings tile is optional. `sensor.predbat_daily_savings` is a custom Home Assistant template sensor, not a standard Predbat entity. It is not required for the timeline.
+By default, timestamps use Home Assistant's configured IANA time zone, falling back to the plan's time zone or the browser if unavailable. Choose a different time zone in the visual editor or set `time_zone: Europe/Paris` in YAML. Offset-bearing plan timestamps remain absolute instants; daylight-saving offsets are handled by the browser's time-zone database.
 
-If your installation already exposes a compatible monetary savings sensor, you can select it directly. Check its reporting period and currency unit in Developer Tools → States. From v2.0.1, the tile is labelled **SAVINGS** and displays the selected sensor's value without assuming a reporting period. In v2.0.0 the label is **SAVING TODAY**, so use a today-only sensor with that older release.
+Currency defaults to the supported currency code or symbol supplied in Predbat's plan, otherwise GBP. Choose GBP, EUR, USD, AUD, CAD or NZD explicitly if your plan does not supply the correct currency. The card formats existing values in major and minor units; it does **not** convert exchange rates. The setting must match Predbat's actual tariff currency.
 
-For yesterday's completed Predbat savings, first check that `predbat.savings_yesterday_predbat` exists and reports pence. If you wish to expose it as a standard sensor, use this example:
+### Savings
 
-```yaml
-- sensor:
-    - name: Predbat Yesterday Savings
-      unique_id: predbat_yesterday_savings
-      unit_of_measurement: "p"
-      availability: >
-        {{ is_number(states('predbat.savings_yesterday_predbat')) }}
-      state: >
-        {{ states('predbat.savings_yesterday_predbat') | float(0) }}
-```
+With no override, v2.1.0 uses `predbat.savings_yesterday_predbat` directly when available and labels it **SAVINGS YESTERDAY**. No template sensor or duplicate savings calculation is needed. This is Predbat's completed previous-day figure, not an estimate for today.
 
-If your configuration already uses `template: !include_dir_merge_list templates`, save this in `/config/templates/predbat_savings.yaml`. Otherwise add it to your existing template configuration (under a single top-level `template:` key). If you already have a custom `sensor.predbat_daily_savings`, you do not need to create another sensor; check its source, unit and reporting period. Check configuration and reload template entities. Verify `sensor.predbat_yesterday_savings` in Developer Tools → States.
-
-**Important:** this example measures yesterday, not today. Use this sensor with v2.0.1 or later, which has a period-neutral label. The card does not calculate savings itself. You can leave the savings setting unconfigured.
+Existing `savings_entity` configurations continue to take priority, and the tile displays **SAVINGS** without assuming a reporting period. Select a compatible monetary sensor in the matching currency, or use `savings_mode: disabled` with no override to disable automatic savings. The card displays a dash if the source is absent, unavailable or has an unsupported unit.
 
 ## Legacy v1 YAML installation
 
@@ -89,7 +80,7 @@ The [v1.0.0 YAML card](https://github.com/peterbuch4/predbat-visual-timeline/tre
 - If the card says it is waiting for plan data, inspect `predbat.plan_html` in Developer Tools → States. It needs a populated `raw.rows` array (or JSON string with that structure).
 - If Custom element doesn't exist appears, check that the v2 JavaScript module is installed and registered once, then refresh the browser.
 - Rates are Predbat planning rates, not necessarily actual billed tariffs; event incentives may be included. Energy changes are battery forecast changes, not guaranteed metered grid exports.
-- Times and monetary formatting currently use Europe/London, GBP and p/kWh; other regions are not yet supported.
+- If time labels are incorrect, check the Home Assistant time zone or set a card-specific time zone. If currency labels are incorrect, set the card's currency to match Predbat. The card never converts currencies.
 - Predbat schema changes may require updates to this card. Report issues with software versions and a sanitised example of the relevant plan fields; do not post credentials or complete private diagnostics.
 
 ## Credits

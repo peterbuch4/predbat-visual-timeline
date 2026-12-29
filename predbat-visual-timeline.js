@@ -1,4 +1,4 @@
-// Predbat Visual Timeline Card v2.0.2 — MIT
+// Predbat Visual Timeline Card v2.1.0 — MIT
 
 function patchPredbatMarkup(root, markup) {
   if (!root.__stableMarkupCache) {
@@ -60,6 +60,35 @@ function patchPredbatMarkup(root, markup) {
   cache.html = markup;
 }
 
+const PB_CURRENCIES = {GBP:['£','p'],EUR:['€','¢'],USD:['$','¢'],AUD:['A$','¢'],CAD:['C$','¢'],NZD:['NZ$','¢']};
+const PB_SAVINGS = 'predbat.savings_yesterday_predbat';
+function pbTimeZone(...choices) {
+  for(const choice of choices) {
+    if(!choice || choice==='auto') continue;
+    try { new Intl.DateTimeFormat('en-GB',{timeZone:choice}); return choice; } catch(e) {}
+  }
+  return 'Europe/London';
+}
+function pbCurrency(config,data) {
+  const explicit=String(config.currency || '').toUpperCase();
+  const source=String(data?.currency_code || '').toUpperCase();
+  if(Object.hasOwn(PB_CURRENCIES,explicit)) return explicit;
+  if(Object.hasOwn(PB_CURRENCIES,source)) return source;
+  const major=Array.isArray(data?.currency_symbols)?data.currency_symbols[0]:null;
+  return Object.keys(PB_CURRENCIES).find(code=>PB_CURRENCIES[code][0]===major) || 'GBP';
+}
+function pbSavingsId(config) {
+  return config.savings_entity || (config.savings_mode==='disabled' ? null : PB_SAVINGS);
+}
+function pbSavingsValue(entity,id,currency) {
+  const value=entity?.state;
+  if(value===null||value===undefined||String(value).trim()===''||!Number.isFinite(Number(value))) return null;
+  const unit=String(entity?.attributes?.unit_of_measurement||'').trim();
+  const [major,minor]=PB_CURRENCIES[currency];
+  if(unit===currency||unit===major||(id===PB_SAVINGS&&['USD','AUD','CAD','NZD'].includes(currency)&&unit==='$')) return Number(value);
+  if(unit===minor||(currency==='GBP'&&unit.toLowerCase()==='pence')||(currency!=='GBP'&&['c','ct','cent','cents'].includes(unit.toLowerCase()))||(id===PB_SAVINGS&&['p','pence'].includes(unit))) return Number(value)/100;
+  return null;
+}
 class PredbatVisualTimeline extends HTMLElement {
   constructor() {
     super();
@@ -88,8 +117,8 @@ class PredbatVisualTimeline extends HTMLElement {
     if(!this._config || !this._hass) return;
     const states=this._hass.states;
     const variables=this._config;
-    const keys=['predbat.plan_html','predbat.status',variables.battery_soc_entity,variables.battery_capacity_entity,variables.savings_entity];
-    const values=keys.map(k=>states[k]);
+    const keys=['predbat.plan_html','predbat.status',variables.battery_soc_entity,variables.battery_capacity_entity,pbSavingsId(variables)];
+    const values=[...keys.map(k=>states[k]),this._hass.config?.time_zone];
     if(this._last && values.every((v,i)=>v===this._last[i])) return;
     try{
       const open=this._root.querySelector('details')?.open;
@@ -107,11 +136,14 @@ try { data = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch(e) { data 
 const esc = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const num = v => v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v);
 const fmt = (v,d=2) => num(v) === null ? '—' : Number(v).toFixed(d);
-const money = v => num(v) === null ? '—' : `${v < 0 ? '−' : ''}£${Math.abs(v).toFixed(2)}`;
+const currency=pbCurrency(variables,data), [major,minor]=PB_CURRENCIES[currency];
+const money = v => num(v) === null ? '—' : `${v < 0 ? '−' : ''}${major}${Math.abs(v).toFixed(2)}`;
 const read = id => id ? num(states[id]?.state) : null;
-const time = t => new Date(t).toLocaleTimeString('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'});
-const date = t => new Date(t).toLocaleDateString('en-GB',{timeZone:'Europe/London',weekday:'short',day:'numeric',month:'short'});
-const day = t => new Date(t).toLocaleDateString('en-GB',{timeZone:'Europe/London'});
+const timeZone=pbTimeZone(variables.time_zone,this._hass?.config?.time_zone,data?.timezone,Intl.DateTimeFormat().resolvedOptions().timeZone);
+const clock=new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const calendar=new Intl.DateTimeFormat('en-GB',{timeZone,weekday:'short',day:'numeric',month:'short'});
+const time=t=>clock.format(t);
+const date=t=>calendar.format(t);
 const duration = ms => { const m = Math.round(ms/60000); return `${Math.floor(m/60) ? Math.floor(m/60)+'h ' : ''}${m%60 ? m%60+'m' : ''}`.trim() || '0m'; };
 const rows = (Array.isArray(data?.rows) ? data.rows : []).filter(r=>r && typeof r==='object').map(r => ({...r,t:Date.parse(String(r.time).replace(/([+-]\d{2})(\d{2})$/,'$1:$2'))})).filter(r=>Number.isFinite(r.t)).sort((a,b)=>a.t-b.t);
 if(rows.length < 2 || rows[0].t===rows[rows.length-1].t) return '<div class="pb"><h2>Predbat Plan</h2><p>Waiting for live Predbat plan data…</p></div>';
@@ -126,7 +158,7 @@ for(let i=0;i<rows.length-1;i++) {
   if(old && old.key===key) {old.end=n.t; old.finish=n.soc_percent; old.rows.push(r);}
   else groups.push({key,start:r.t,end:n.t,finish:n.soc_percent,rows:[r],...{label:info(r)[0],cls:info(r)[1],icon:info(r)[2],event:r.rate_event_type,target:r.state_target}});
 }
-const rateRange=(g,k)=>{const a=g.rows.map(r=>num(r[k])).filter(v=>v!==null);if(!a.length)return '—';const lo=Math.min(...a),hi=Math.max(...a);return `${fmt(lo)}${hi-lo>0.005?'–'+fmt(hi):''}p`;};
+const rateRange=(g,k)=>{const a=g.rows.map(r=>num(r[k])).filter(v=>v!==null);if(!a.length)return '—';const lo=Math.min(...a),hi=Math.max(...a);return `${fmt(lo)}${hi-lo>0.005?'–'+fmt(hi):''}${minor}`;};
 const soc = v => num(v)===null?'—':`${Math.round(v)}%`;
 const icon = name=>`<ha-icon icon="${name}"></ha-icon>`;
 const blockClass = g => g.event==='octopus_power_down'?'powerdown':g.event==='octopus_power_up'?'powerup':g.cls;
@@ -134,16 +166,20 @@ const nextCharge=groups.find(g=>g.cls==='charge'), nextExport=groups.find(g=>g.c
 const current=groups[0];
 const battery=read(variables.battery_soc_entity) ?? num(first.soc_percent);
 const capacity=read(variables.battery_capacity_entity) ?? num(data.soc_max);
-const savingsEntity=variables.savings_entity ? states[variables.savings_entity] : null;
-const savingsRaw=num(savingsEntity?.state), su=savingsEntity?.attributes?.unit_of_measurement;
-const savings=savingsRaw===null?null: ['p','pence'].includes(su)?savingsRaw/100:['£','GBP'].includes(su)?savingsRaw:null;
+const savingsId=pbSavingsId(variables);
+const savings=pbSavingsValue(states[savingsId],savingsId,currency);
+const savingsTitle=savingsId===PB_SAVINGS?'SAVINGS YESTERDAY':'SAVINGS';
+const savingsSubtitle=!savingsId?'Disabled':savings===null?'Savings data unavailable':savingsId===PB_SAVINGS?'Predbat savings yesterday':'Selected sensor value';
 const window = g=>g?`${time(g.start)}–${time(g.end)}`:'Not planned';
 const tile=(title,value,sub,ic)=>`<div class="pb-tile">${icon(ic)}<div><div class="pb-label">${title}</div><strong>${value}</strong><small>${sub}</small></div></div>`;
 const x=t=>52+(t-start)/span*1128;
 const y=v=>126-Math.max(0,Math.min(100,v))*1.02;
 const col=v=>v<20?'#ff646c':v<50?'#f9c445':'#42df85';
 const ticks=[];
-for(let t=Math.ceil(start/10800000)*10800000;t<end;t+=10800000)if(t-start>span*.035&&end-t>span*.035)ticks.push(t);
+for(let t=Math.ceil(start/900000)*900000;t<end;t+=900000) {
+  const label=time(t);
+  if(label.endsWith(':00') && Number(label.slice(0,2))%3===0 && t-start>span*.035 && end-t>span*.035)ticks.push(t);
+}
 const lines=[0,50,100].map(v=>`<line x1="52" x2="1180" y1="${y(v)}" y2="${y(v)}" stroke="#34434b" stroke-dasharray="3 4"/><text x="43" y="${y(v)+4}" text-anchor="end">${v}%</text>`).join('');
 const vertical=ticks.map(t=>`<line x1="${x(t)}" x2="${x(t)}" y1="8" y2="126" stroke="#34434b" stroke-dasharray="3 4"/>`).join('');
 const segments=rows.slice(0,-1).map((r,i)=>{const n=rows[i+1];if(num(r.soc_percent)===null||num(n.soc_percent)===null)return '';return `<line x1="${x(r.t)}" y1="${y(r.soc_percent)}" x2="${x(n.t)}" y2="${y(n.soc_percent)}" stroke="${col((Number(r.soc_percent)+Number(n.soc_percent))/2)}" stroke-width="3.2" stroke-linecap="round"/>`;}).join('');
@@ -160,11 +196,11 @@ const actions=groups.filter(g=>g.cls!=='demand'||g.event).filter(g=>g.end>start 
   const title=g.label+(target!==null&&['charge','export'].includes(g.cls)?' to '+target+'%':'');
   return `<div class="pb-action"><div class="pb-action-icon ${blockClass(g)}">${icon(g.icon)}</div><div class="pb-action-main"><b>${esc(title)}${g.event?' · '+esc(eventName(g.event)):''}</b><small>${esc(date(g.start))} ${window(g)} · ${duration(g.end-g.start)}</small></div><div class="pb-action-data"><b>${power!==null?fmt(power)+' kW · ':''}${price}/kWh</b><small>${Math.abs(change)>.05?`${change>0?'+':'−'}${fmt(Math.abs(change),1)} kWh · `:''}ends ${soc(g.finish)}</small></div></div>`;
 }).join('');
-const table=rows.map(r=>`<tr><td>${esc(date(r.t))} ${time(r.t)}</td><td>${esc(info(r)[0])}${r.rate_event_type?' · '+esc(eventName(r.rate_event_type)):''}</td><td>${fmt(r.import_rate)}p</td><td>${fmt(r.export_rate)}p</td><td>${soc(r.soc_percent)}</td></tr>`).join('');
+const table=rows.map(r=>`<tr><td>${esc(date(r.t))} ${time(r.t)}</td><td>${esc(info(r)[0])}${r.rate_event_type?' · '+esc(eventName(r.rate_event_type)):''}</td><td>${fmt(r.import_rate)}${num(r.import_rate)===null?'':minor}</td><td>${fmt(r.export_rate)}${num(r.export_rate)===null?'':minor}</td><td>${soc(r.soc_percent)}</td></tr>`).join('');
 return `<div class="pb"><div class="pb-header"><div class="pb-brand">${icon('mdi:bat')}</div><div class="pb-title"><h2>Predbat Plan</h2><small>Battery strategy, tariffs and forecast</small></div><span class="pb-status">${icon(current.icon)} ${esc(current.label)}</span>${current.event?`<span class="pb-event">${esc(eventName(current.event))}</span>`:''}</div>
-<div class="pb-tiles">${tile('BATTERY',soc(battery),capacity!==null&&battery!==null?fmt(capacity*battery/100,1)+' kWh stored':'State of charge','mdi:battery')}${tile('COST TODAY',money(num(first.total_cost)),'Predbat plan cost so far','mdi:cash-multiple')}${tile('SAVINGS',money(savings),(savings===null?(variables.savings_entity?'Savings data unavailable':'Optional sensor not configured'):'Selected sensor value'),'mdi:leaf')}${tile('NEXT CHARGE',window(nextCharge),nextCharge?rateRange(nextCharge,'import_rate')+'/kWh':'','mdi:ev-plug-type2')}${tile('NEXT EXPORT',window(nextExport),nextExport?'Target '+soc(nextExport.target):'','mdi:transmission-tower-export')}</div>
+<div class="pb-tiles">${tile('BATTERY',soc(battery),capacity!==null&&battery!==null?fmt(capacity*battery/100,1)+' kWh stored':'State of charge','mdi:battery')}${tile('COST TODAY',money(num(first.total_cost)),'Predbat plan cost so far','mdi:cash-multiple')}${tile(savingsTitle,money(savings),savingsSubtitle,'mdi:leaf')}${tile('NEXT CHARGE',window(nextCharge),nextCharge?rateRange(nextCharge,'import_rate')+'/kWh':'','mdi:ev-plug-type2')}${tile('NEXT EXPORT',window(nextExport),nextExport?'Target '+soc(nextExport.target):'','mdi:transmission-tower-export')}</div>
 <section class="pb-panel"><div class="pb-section-head"><h3>Plan Timeline</h3><div class="pb-legend">${legend}</div></div>${axis}<div class="pb-timeline">${timeline}</div><div class="pb-chart-title">Predicted SoC</div><svg viewBox="0 0 1200 140" class="pb-chart" role="img" aria-label="Predicted battery state of charge">${lines}${vertical}${segments}${markers}</svg><div class="pb-current"><div><small>Current period</small><b>${window(current)}</b></div><div><small>Import</small><b>${rateRange(current,'import_rate')}/kWh</b></div><div><small>Export</small><b>${rateRange(current,'export_rate')}/kWh</b></div><div><small>Duration</small><b>${duration(current.end-current.start)}</b></div><div><small>Predicted SoC</small><b>${soc(first.soc_percent)} → ${soc(current.finish)}</b></div></div><div class="pb-note">${icon('mdi:information-outline')} ${esc(current.event?eventName(current.event)+' · ':'')}${current.cls==='demand'?'Demand — battery expected to cover household load; no scheduled charge or forced export.':esc(current.label)+' — see plan details.'} Rates shown are Predbat planning rates, which may include incentives.</div></section>
-<section class="pb-panel"><h3>Plan</h3><div class="pb-bar">${bar}</div>${axis}<div class="pb-legend pb-bottom-legend">${legend}</div><h3 class="pb-upcoming">Upcoming actions</h3>${actions||'<div class="pb-note">No further scheduled actions in this forecast.</div>'}<details class="pb-details"><summary>Show full plan</summary><div class="pb-table-wrap"><table><thead><tr><th>Time</th><th>Action</th><th>Import</th><th>Export</th><th>SoC</th></tr></thead><tbody>${table}</tbody></table></div></details></section><div class="pb-footer">Live Predbat forecast · ${rows.length} time slots · Updated ${esc(time(start))} · Display only</div></div>`;
+<section class="pb-panel"><h3>Plan</h3><div class="pb-bar">${bar}</div>${axis}<div class="pb-legend pb-bottom-legend">${legend}</div><h3 class="pb-upcoming">Upcoming actions</h3>${actions||'<div class="pb-note">No further scheduled actions in this forecast.</div>'}<details class="pb-details"><summary>Show full plan</summary><div class="pb-table-wrap"><table><thead><tr><th>Time</th><th>Action</th><th>Import</th><th>Export</th><th>SoC</th></tr></thead><tbody>${table}</tbody></table></div></details></section><div class="pb-footer">Live Predbat forecast · ${rows.length} time slots · Updated ${esc(time(start))} · ${esc(timeZone)} · Display only</div></div>`;
   }
 }
 if(!customElements.get('predbat-visual-timeline')) customElements.define('predbat-visual-timeline',PredbatVisualTimeline);
@@ -176,26 +212,38 @@ class PredbatVisualTimelineEditor extends HTMLElement {
     super();
     this.attachShadow({mode:'open'});
     this._config={};
-    this.shadowRoot.innerHTML='<style>:host{display:block}.fields{display:grid;gap:16px}p{color:var(--secondary-text-color);margin:0 0 16px;line-height:1.5}label{display:grid;gap:5px}select{font:inherit;padding:10px;width:100%;background:var(--card-background-color);color:var(--primary-text-color);border:1px solid var(--divider-color);border-radius:6px}small{color:var(--secondary-text-color)}</style><p>All sensors are optional. Leave blank to use the Predbat forecast automatically; savings requires a compatible monetary sensor. Check its reporting period (today, yesterday, etc.).</p><div class="fields"></div>';
+    this.shadowRoot.innerHTML='<style>:host{display:block}.fields{display:grid;gap:16px}p{color:var(--secondary-text-color);margin:0 0 16px;line-height:1.5}label{display:grid;gap:5px}select{font:inherit;padding:10px;width:100%;background:var(--card-background-color);color:var(--primary-text-color);border:1px solid var(--divider-color);border-radius:6px}small{color:var(--secondary-text-color)}</style><p>All sensors are optional. The card uses Home Assistant time and Predbat savings yesterday by default. Set currency to match your Predbat configuration; no exchange-rate conversion is performed.</p><div class="fields"></div>';
   }
   setConfig(config){this._config={...config};this._draw();}
   set hass(hass){this._hass=hass;this._draw();}
   _draw(){
     if(!this._hass)return;
-    const fields=[['battery_soc_entity','Battery state of charge','%'],['battery_capacity_entity','Battery capacity','kWh'],['savings_entity','Savings (optional)','GBP / £ / p / pence']];
+    const fields=[['battery_soc_entity','Battery state of charge','%'],['battery_capacity_entity','Battery capacity','kWh'],['savings_entity','Savings sensor override','Matching major or minor currency unit']];
     const states=this._hass.states;
-    const units=[['%'],['kWh'],['GBP','£','p','pence']];
-    const signature=JSON.stringify(fields.map(([key],i)=>[this._config[key]||'',Object.keys(states).filter(id=>id.startsWith('sensor.')&&units[i].includes(states[id].attributes?.unit_of_measurement)).sort()]));
+    const units=[['%'],['kWh'],['GBP','EUR','USD','AUD','CAD','NZD','£','€','$','A$','C$','NZ$','p','pence','¢','c','ct','cent','cents']];
+    const signature=JSON.stringify([this._config.time_zone,this._config.currency,this._config.savings_mode,this._hass.config?.time_zone,fields.map(([key],i)=>[this._config[key]||'',Object.keys(states).filter(id=>(id.startsWith('sensor.')||key==='savings_entity'&&id.startsWith('predbat.'))&&units[i].includes(states[id].attributes?.unit_of_measurement)).sort()])]);
     if(signature===this._signature)return;
     this._signature=signature;
     const root=this.shadowRoot.querySelector('.fields');
     root.replaceChildren();
+    const optionField=(key,title,options,selected)=>{
+      const label=document.createElement('label'), heading=document.createElement('span'), select=document.createElement('select');
+      heading.textContent=title;select.setAttribute('aria-label',title);
+      for(const [value,name] of options){const option=document.createElement('option');option.value=value;option.textContent=name;select.append(option);}
+      select.value=selected||'';
+      select.addEventListener('change',()=>{const next={...this._config};if(select.value)next[key]=select.value;else delete next[key];this._config=next;this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:next},bubbles:true,composed:true}));});
+      label.append(heading,select);root.append(label);
+    };
+    const zones=new Set([this._hass.config?.time_zone,this._config.time_zone,'UTC','Europe/London','Europe/Paris','Europe/Berlin','Europe/Amsterdam','America/New_York','America/Los_Angeles','Australia/Sydney','Pacific/Auckland',...(Intl.supportedValuesOf?.('timeZone')||[])].filter(z=>z&&z!=='auto'));
+    optionField('time_zone','Display time zone',[['','Automatic (Home Assistant)'],...[...zones].sort().map(z=>[z,z])],this._config.time_zone==='auto'?'':this._config.time_zone);
+    optionField('currency','Currency',[['','Automatic (Predbat / GBP fallback)'],...Object.entries(PB_CURRENCIES).map(([code,[symbol]])=>[code,code+' ('+symbol+')'])],this._config.currency==='auto'?'':this._config.currency);
+    optionField('savings_mode','Default savings',[['','Automatic (Predbat yesterday)'],['disabled','Disabled unless sensor override selected']],this._config.savings_mode);
     fields.forEach(([key,title,unit],i)=>{
       const label=document.createElement('label');
       const heading=document.createElement('span');heading.textContent=title;
       const select=document.createElement('select');select.setAttribute('aria-label',title);
-      const empty=document.createElement('option');empty.value='';empty.textContent=key==='savings_entity'?'Not configured':'Automatic (Predbat)';select.append(empty);
-      const ids=Object.keys(states).filter(id=>id.startsWith('sensor.')&&units[i].includes(states[id].attributes?.unit_of_measurement)).sort();
+      const empty=document.createElement('option');empty.value='';empty.textContent=key==='savings_entity'?'Use default savings setting':'Automatic (Predbat)';select.append(empty);
+      const ids=Object.keys(states).filter(id=>(id.startsWith('sensor.')||key==='savings_entity'&&id.startsWith('predbat.'))&&units[i].includes(states[id].attributes?.unit_of_measurement)).sort();
       const selected=this._config[key]||'';
       if(selected&&!ids.includes(selected))ids.unshift(selected);
       for(const id of ids){const opt=document.createElement('option');opt.value=id;opt.textContent=id;select.append(opt);}

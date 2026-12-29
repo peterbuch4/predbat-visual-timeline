@@ -1,0 +1,48 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+const classes = {};
+const context = vm.createContext({HTMLElement: class {}, customElements: {get: n=>classes[n], define: (n,c)=>classes[n]=c}, window:{}, console});
+vm.runInContext(fs.readFileSync(path.join(__dirname,'..','predbat-visual-timeline.js'),'utf8'),context);
+const card=Object.create(classes['predbat-visual-timeline'].prototype);
+function render({zone='Europe/London',time='2026-12-29T10:30:00+0000',config={},data={},savings='26.87',unit='p',custom}={}) {
+  card._hass={config:{time_zone:zone}};
+  const start=Date.parse(time);
+  const rows=Array.from({length:25},(_,i)=>({time:new Date(start+i*1800000).toISOString(),state:i<2?'Demand':i<6?'Chrg':'Exp',soc_percent:50,import_rate:8,export_rate:12,total_cost:1.25}));
+  rows[0].time=time;
+  const states={'predbat.plan_html':{attributes:{raw:{rows,...data}}}};
+  if(savings!==null)states['predbat.savings_yesterday_predbat']={state:savings,attributes:{unit_of_measurement:unit}};
+  if(custom)states['sensor.override']=custom;
+  return card._markup(states,config);
+}
+let html=render();
+assert.match(html,/10:30–11:30/);
+assert.match(html,/£1\.25/);
+assert.match(html,/SAVINGS YESTERDAY<\/div><strong>£0\.27/);
+assert.match(html,/8\.00p\/kWh/);
+html=render({zone:'Europe/Amsterdam',data:{currency_code:'EUR'},unit:'c'});
+assert.match(html,/11:30–12:30/);
+assert.match(html,/€1\.25/);
+assert.match(html,/8\.00¢\/kWh/);
+assert.match(html,/SAVINGS YESTERDAY<\/div><strong>€0\.27/);
+html=render({zone:'Europe/Amsterdam',time:'2026-07-01T10:30:00+0000'});
+assert.match(html,/12:30–13:30/);
+html=render({zone:'Europe/Amsterdam',config:{time_zone:'America/New_York',currency:'USD'}});
+assert.match(html,/05:30–06:30/);
+assert.match(html,/\$1\.25/);
+html=render({zone:'Europe/Amsterdam',config:{time_zone:'Not/AZone'}});
+assert.match(html,/11:30–12:30/);
+html=render({zone:'Europe/Paris',time:'2026-03-29T00:30:00+0000'});
+assert.match(html,/01:30–03:30/); // DST spring-forward, one elapsed hour
+html=render({savings:null});
+assert.match(html,/SAVINGS YESTERDAY<\/div><strong>—/);
+html=render({config:{savings_mode:'disabled'}});
+assert.match(html,/SAVINGS<\/div><strong>—<\/strong><small>Disabled/);
+html=render({config:{savings_entity:'sensor.override'},custom:{state:'2.34',attributes:{unit_of_measurement:'GBP'}}});
+assert.match(html,/SAVINGS<\/div><strong>£2\.34/);
+html=render({config:{savings_entity:'sensor.override',currency:'EUR'},custom:{state:'2.34',attributes:{unit_of_measurement:'GBP'}}});
+assert.match(html,/SAVINGS<\/div><strong>—/);
+html=render({savings:'0'});
+assert.match(html,/SAVINGS YESTERDAY<\/div><strong>£0\.00/);
+console.log('All timeline time-zone, currency and savings regression tests passed.');
