@@ -45,4 +45,6 @@ html=render({config:{savings_entity:'sensor.override',currency:'EUR'},custom:{st
 assert.match(html,/SAVINGS<\/div><strong>—/);
 html=render({savings:'0'});
 assert.match(html,/SAVINGS YESTERDAY<\/div><strong>£0\.00/);
+assert.match(render({zone:'Europe/Paris',time:'2026-12-29T19:15:00+0000'}), /class="pb-axis-dates">Tue 29 Dec – Wed 30 Dec<\/div>/);
+assert.doesNotMatch(render(), /class="pb-axis">[^]*?<br>/);
 console.log('All timeline time-zone, currency and savings regression tests passed.');

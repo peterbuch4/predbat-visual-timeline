@@ -1,10 +1,11 @@
 # Changelog
 
-## 2.1.0 (development)
+## 2.1.0
 
 - Use Home Assistant local time with a manual IANA time-zone override, including daylight-saving changes (#4).
 - Automatic Predbat currency detection and configurable GBP, EUR, USD, AUD, CAD and NZD formatting (#4).
 - Use the native previous-day savings sensor by default with an explicit yesterday label; preserve external overrides and opt-out (#2).
+- Prevent overlapping timeline dates with a separate date range and more space around edge labels.
 - Add automated rendering regression tests for time zones, currency and savings.
 
 ## 2.0.0 (development)
