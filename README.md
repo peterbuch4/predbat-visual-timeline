@@ -30,7 +30,11 @@ An unofficial, full-width Home Assistant dashboard card inspired by the native P
 
 [![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=peterbuch4&repository=predbat-visual-timeline&category=plugin)
 
-Add this repository as a custom Dashboard repository in Home Assistant Marketplace if it is not yet in the default catalogue, then install it. On your dashboard, select **Add card**, search for **Predbat Visual Timeline**, and save. In a Sections view, use a wide section.
+This repository is included in the default HACS catalogue. No custom repository needs to be added.
+
+1. Open Home Assistant Marketplace (HACS) and search for **Predbat Visual Timeline Card**, or use the button above.
+2. Download the card and refresh your browser.
+3. Edit your dashboard, select **Add card**, search for **Predbat Visual Timeline**, and save. In a Sections view, use a wide section.
 
 For manual installation, download `predbat-visual-timeline.js` from the desired v2 release, place it in `/config/www/` and add `/local/predbat-visual-timeline.js` as a JavaScript module in Settings → Dashboards → Resources. Refresh the browser. Do not register both the manually installed and Marketplace copies of this module.
 
